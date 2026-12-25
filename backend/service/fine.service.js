@@ -1,3 +1,4 @@
+
 import {
     createFineRuleRepository,
     getFineRuleRepository,
@@ -8,15 +9,12 @@ import {
     getStudentFinesRepository,
     updateFineRepository
 } from "../repository/fine.repository.js";
-import {
-    getBorrowByIdService,
-    getBorrowsByStudentIdService,
-    getActiveBorrowsByStudentService
-} from "../service/borrowService.js";
+
 import {
     getUserById,
     updateUserById
 } from "../repository/userRepository.js";
+
 // 1. Create Fine Rules
 export const createFineRuleService = async () => {
     const existingRule = await getFineRuleRepository();
@@ -43,7 +41,7 @@ export const updateFineRuleService = async (data) => {
 export const calculateFineService = async (
     borrow,
     fineType,
-    reportDate = new Date()
+    reportDate
 ) => {
     const fineRule = await getFineRuleRepository();
 
@@ -61,8 +59,21 @@ export const calculateFineService = async (
         throw new Error("Invalid borrowing due date.");
     }
 
-    const calculationDate =
-        fineType === "late" ? new Date() : new Date(reportDate);
+    if (!["late", "lost", "damage"].includes(fineType)) {
+        throw new Error("Invalid fine type.");
+    }
+
+    let calculationDate;
+
+    if (fineType === "late") {
+        calculationDate = new Date();
+    } else {
+        if (!reportDate) {
+            throw new Error("Official report date is required for lost or damaged books.");
+        }
+
+        calculationDate = new Date(reportDate);
+    }
 
     if (Number.isNaN(calculationDate.getTime())) {
         throw new Error("Invalid report date.");
@@ -102,6 +113,10 @@ export const createFineService = async (
     reason,
     reportDate
 ) => {
+    if (typeof reason !== "string" || !reason.trim()) {
+        throw new Error("Fine reason is required.");
+    }
+
     const amount = await calculateFineService(
         borrow,
         fineType,
@@ -122,4 +137,216 @@ export const createFineService = async (
     };
 
     return await createFineRepository(fineData);
+};
+
+// 5. View All Fines (Admin)
+export const getAllFinesService = async () => {
+    return await getAllFinesRepository();
+};
+
+// 6. View Fine by ID
+export const getFineByIdService = async (id) => {
+    const fine = await getFineByIdRepository(id);
+
+    if (!fine) {
+        throw new Error("Fine not found.");
+    }
+
+    return fine;
+};
+
+// 7. View Student's Fines
+export const getStudentFinesService = async (studentId) => {
+    return await getStudentFinesRepository(studentId);
+};
+
+// 8. Block Student
+export const blockStudentService = async (studentId) => {
+    const existingStudent = await getUserById(studentId);
+
+    if (!existingStudent) {
+        throw new Error("Student does not exist.");
+    }
+
+    if (existingStudent.role !== "student") {
+        throw new Error("This user is not a student.");
+    }
+
+    if (existingStudent.status !== "active") {
+        throw new Error("Only active students can be blocked.");
+    }
+
+    return await updateUserById(
+        existingStudent._id,
+        { status: "blocked" }
+    );
+};
+
+// 9. Unblock Student
+export const unblockStudentService = async (studentId) => {
+    const existingStudent = await getUserById(studentId);
+
+    if (!existingStudent) {
+        throw new Error("Student does not exist.");
+    }
+
+    if (existingStudent.role !== "student") {
+        throw new Error("This user is not a student.");
+    }
+
+    if (existingStudent.status !== "blocked") {
+        throw new Error("The student is not blocked.");
+    }
+
+    return await updateUserById(
+        existingStudent._id,
+        { status: "active" }
+    );
+};
+
+// 10. Waive Fine
+export const waiveFineService = async (id, data) => {
+    const { adminId, waivedAmount, reason } = data;
+
+    const existingFine = await getFineByIdRepository(id);
+
+    if (!existingFine) {
+        throw new Error("The fine does not exist.");
+    }
+
+    if (existingFine.status !== "unpaid") {
+        throw new Error("The fine is not eligible for waiver.");
+    }
+
+    if (
+        typeof waivedAmount !== "number" ||
+        !Number.isFinite(waivedAmount) ||
+        waivedAmount <= 0
+    ) {
+        throw new Error("The waive amount must be a valid positive number.");
+    }
+
+    if (typeof reason !== "string" || !reason.trim()) {
+        throw new Error("Waiver reason is required.");
+    }
+
+    if (!adminId) {
+        throw new Error("Admin ID is required.");
+    }
+
+    const remainingAmount =
+        existingFine.amount - existingFine.waivedAmount;
+
+    if (waivedAmount > remainingAmount) {
+        throw new Error("The waive amount cannot exceed the remaining fine amount.");
+    }
+
+    const totalWaivedAmount =
+        existingFine.waivedAmount + waivedAmount;
+
+    const updateData = {
+        waivedAmount: totalWaivedAmount,
+        waiverReason: reason,
+        waivedBy: adminId,
+        waivedAt: new Date(),
+        status: totalWaivedAmount >= existingFine.amount
+            ? "waived"
+            : "unpaid"
+    };
+
+    return await updateFineRepository(id, updateData);
+};
+
+// 11. Cancel Fine
+export const cancelFineService = async (id, data) => {
+    const { adminId, reason } = data;
+
+    const existingFine = await getFineByIdRepository(id);
+
+    if (!existingFine) {
+        throw new Error("The fine does not exist.");
+    }
+
+    if (existingFine.status !== "unpaid") {
+        throw new Error("The fine is not eligible for cancellation.");
+    }
+
+    if (typeof reason !== "string" || !reason.trim()) {
+        throw new Error("Cancellation reason is required.");
+    }
+
+    if (!adminId) {
+        throw new Error("Admin ID is required.");
+    }
+
+    const updateData = {
+        cancelledReason: reason,
+        cancelledBy: adminId,
+        cancelledAt: new Date(),
+        status: "cancelled"
+    };
+
+    return await updateFineRepository(id, updateData);
+};
+
+// 12. Fine Reports
+export const getFineReportsService = async () => {
+    const fines = await getAllFinesRepository();
+
+    const totalFines = fines.length;
+
+    const totalAmount = fines.reduce(
+        (sum, fine) => sum + fine.amount,
+        0
+    );
+
+    const unpaidFines = fines.filter(
+        fine => fine.status === "unpaid"
+    );
+
+    const waivedFines = fines.filter(
+        fine => fine.status === "waived"
+    );
+
+    const cancelledFines = fines.filter(
+        fine => fine.status === "cancelled"
+    );
+
+    const paidFines = fines.filter(
+        fine => fine.status === "paid"
+    );
+
+    return {
+        totalFines,
+        totalAmount,
+
+        totalUnpaidFines: unpaidFines.length,
+        totalUnpaidAmount: unpaidFines.reduce(
+            (sum, fine) =>
+                sum + (fine.amount - fine.waivedAmount),
+            0
+        ),
+
+        totalPaidFines: paidFines.length,
+
+        totalWaivedFines: waivedFines.length,
+        totalWaivedAmount: waivedFines.reduce(
+            (sum, fine) => sum + fine.waivedAmount,
+            0
+        ),
+
+        totalCancelledFines: cancelledFines.length,
+
+        lateFines: fines.filter(
+            fine => fine.fineType === "late"
+        ).length,
+
+        lostFines: fines.filter(
+            fine => fine.fineType === "lost"
+        ).length,
+
+        damageFines: fines.filter(
+            fine => fine.fineType === "damage"
+        ).length
+    };
 };
