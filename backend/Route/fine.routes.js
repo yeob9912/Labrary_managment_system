@@ -14,8 +14,8 @@ import {
     getFineReportsController
 } from "../controller/fine.controller.js";
 
-import { authMiddleware } from "../middleware/authMiddleware.js";
-import { authorizeRoles } from "../middleware/authorizeRoles.js";
+import  authMiddleware  from "../middleware/authMiddleware.js";
+import  authorizeRoles from "../middleware/authorizeRoles.js";
 
 const router = Router();
 

@@ -12,6 +12,8 @@ import bookRouter from "./Route/bookRoute.js";
 import borrowRouter from "./Route/borrowRoute.js";
 import reservationRouter from "./Route/ReservationRoute.js";
 import renwalsRouter from "./Route/renewal.routes.js";
+import finrRouter from "./Route/fine.routes.js";
+
 const app = express();
 
 // Read Swagger documentation
@@ -28,8 +30,9 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use("/api/users", userRouter);
 app.use("/api/books", bookRouter);
 app.use("/api/borrows", borrowRouter);
-app.use("/api/re/reservation", reservationRouter);
+app.use("/api/reservation", reservationRouter);
 app.use("/api/renwals", renwalsRouter);
+app.use("api/fine" ,finrRouter);
 
 // Handle undefined routes
 app.use(notFoundMiddleware);

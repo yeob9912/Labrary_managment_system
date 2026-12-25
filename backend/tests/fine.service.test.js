@@ -1,6 +1,7 @@
 
-import { describe, test, beforeEach, mock } from "node:test";
+import { describe, test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { mockModule } from "./helpers/mockModule.js";
 
 // --------------------------------------------------
 // 1. Mock repository functions
@@ -73,11 +74,11 @@ const userRepositoryMocks = {
     }
 };
 
-mock.module("../repository/fine.repository.js", {
+mockModule("../repository/fine.repository.js", import.meta.url, {
     exports: fineRepositoryMocks
 });
 
-mock.module("../repository/userRepository.js", {
+mockModule("../repository/userRepository.js", import.meta.url, {
     exports: userRepositoryMocks
 });
 

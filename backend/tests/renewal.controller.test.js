@@ -1,6 +1,7 @@
 
 import { describe, it, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { mockModule } from "./helpers/mockModule.js";
 
 // ============================================
 // 1. MOCK SERVICE FUNCTIONS
@@ -41,7 +42,7 @@ const serviceMocks = {
 // 2. MOCK SERVICE MODULE
 // ============================================
 
-mock.module("../service/renewal.service.js", {
+mockModule("../service/renewal.service.js", import.meta.url, {
     exports: serviceMocks
 });
 

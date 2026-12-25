@@ -7,6 +7,7 @@ import {
 } from "node:test";
 
 import assert from "node:assert/strict";
+import { mockModule } from "./helpers/mockModule.js";
 
 // --------------------------------------------------
 // 1. TEST IDs
@@ -108,11 +109,12 @@ function resetState() {
 // 4. MOCK RENEWAL REPOSITORY
 // --------------------------------------------------
 
-mock.module(
+mockModule(
     new URL(
         "../repository/renewal.repository.js",
         import.meta.url
     ),
+    import.meta.url,
     {
         exports: {
 
@@ -186,11 +188,12 @@ mock.module(
 // 5. MOCK USER REPOSITORY
 // --------------------------------------------------
 
-mock.module(
+mockModule(
     new URL(
         "../repository/userRepository.js",
         import.meta.url
     ),
+    import.meta.url,
     {
         exports: {
             getUserById: mock.fn(
@@ -210,11 +213,12 @@ mock.module(
 // 6. MOCK BORROW REPOSITORY
 // --------------------------------------------------
 
-mock.module(
+mockModule(
     new URL(
         "../repository/borrowRepository.js",
         import.meta.url
     ),
+    import.meta.url,
     {
         exports: {
 
