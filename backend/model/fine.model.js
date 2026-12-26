@@ -40,7 +40,7 @@ const fineSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["unpaid", "paid", "waived", "cancelled"],
+      enum: ["unpaid", "paid", "waived", "cancelled" , "partially_paid"],
       default: "unpaid"
     },
 
