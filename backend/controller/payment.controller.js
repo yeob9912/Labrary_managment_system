@@ -9,7 +9,7 @@ import {
     reviewPaymentSubmissionService,
     getPaymentRecordsService,
     getPaymentReportsService
-} from "../service/payment.service.js";
+} from "../service/paymentService.js";
 
 
 // 1. Create Payment Method

@@ -13,6 +13,7 @@ import borrowRouter from "./Route/borrowRoute.js";
 import reservationRouter from "./Route/ReservationRoute.js";
 import renwalsRouter from "./Route/renewal.routes.js";
 import finrRouter from "./Route/fine.routes.js";
+import paymentRouter from "./Route/payment.routes.js";
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use("/api/borrows", borrowRouter);
 app.use("/api/reservation", reservationRouter);
 app.use("/api/renwals", renwalsRouter);
 app.use("api/fine" ,finrRouter);
+app.use("api/Payment" , paymentRouter );
 
 // Handle undefined routes
 app.use(notFoundMiddleware);

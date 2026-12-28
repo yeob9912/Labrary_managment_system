@@ -1,5 +1,6 @@
-import { test, beforeEach, mock } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { mockModule } from "./helpers/mockModule.js";
 
 // Store mock responses and calls
 let calls = {};
@@ -29,8 +30,8 @@ const runRepository = async (name, ...args) => {
 };
 
 // Mock Payment Repository
-mock.module("../repository/paymentRepostory.js", {
-    namedExports: {
+mockModule("../repository/paymentRepostory.js", import.meta.url, {
+    exports: {
         createPaymentMethodRepository: (...args) =>
             runRepository("createPaymentMethodRepository", ...args),
 
@@ -59,8 +60,8 @@ mock.module("../repository/paymentRepostory.js", {
 
 // Mock Fine Repository
 // Change this path if your service imports Fine Repository from another location.
-mock.module("../repository/fine.repository.js", {
-    namedExports: {
+mockModule("../repository/fine.repository.js", import.meta.url, {
+    exports: {
         getFineByIdRepository: (...args) =>
             runRepository("getFineByIdRepository", ...args),
 

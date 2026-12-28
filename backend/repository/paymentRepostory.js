@@ -1,5 +1,5 @@
 
-import Payment from "../model/paymentMethod.model.js";
+import Payment from "../model/paymentMethode.modle.js";
 import Submission from "../model/paymentSubmission.model.js";
 
 // 1. Create Payment Method
